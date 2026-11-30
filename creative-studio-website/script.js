@@ -13,8 +13,8 @@ document.getElementById('year').textContent = new Date().getFullYear();
 
 // Add your Supabase project URL and anon/publishable key here after setup.
 // Never put a Supabase service-role key in website code.
-const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const SUPABASE_URL = 'https://eruqaufmiytdktjaarur.supabase.co/rest/v1/';
+const SUPABASE_ANON_KEY = 'sb_publishable_c-BhEaM2hkDBxCXiWd-2BA_UgBcZ8_H';
 const supabaseReady = !SUPABASE_URL.startsWith('YOUR_') && !SUPABASE_ANON_KEY.startsWith('YOUR_');
 const supabaseClient = supabaseReady
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0a14"><title>Orders | Vanta Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark">✳</span><span>VANTA<span class="brand-light">STUDIO</span></span></a><nav class="nav-links admin-nav"><a href="index.html">Back to website</a><button id="logoutButton" class="button button-outline hidden" type="button">Sign out</button></nav></header>
+  <main class="admin-wrap">
+    <div class="admin-heading"><div class="eyebrow">VANTA STUDIO / MANAGEMENT</div><h1>Order <span class="gradient-text">dashboard.</span></h1><p>Review incoming project requests and keep track of their progress.</p></div>
+    <section class="login-card" id="loginCard"><div class="eyebrow">ADMIN ACCESS</div><h2>Sign in to view orders</h2><form id="loginForm"><label for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" required placeholder="admin@example.com"><label for="adminPassword">Password</label><input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Your password"><button class="button button-primary" type="submit">Sign in <span>↗</span></button><p class="admin-message" id="loginMessage">Only approved admin accounts can access orders.</p></form></section>
+    <section id="ordersPanel" class="hidden">
+      <div class="stats-grid"><article class="stat-card"><span>TOTAL ORDERS</span><strong id="totalCount">0</strong></article><article class="stat-card"><span>NEW</span><strong id="newCount">0</strong></article><article class="stat-card"><span>IN PROGRESS</span><strong id="progressCount">0</strong></article><article class="stat-card"><span>COMPLETED</span><strong id="completedCount">0</strong></article></div>
+      <div class="orders-toolbar"><div><h2>Incoming orders</h2><p>Newest requests appear first.</p></div><div class="toolbar-actions"><select id="statusFilter" aria-label="Filter by status"><option value="All">All statuses</option><option>New</option><option>In Progress</option><option>Completed</option><option>Declined</option></select><button id="refreshButton" class="button button-outline" type="button">↻ Refresh</button></div></div>
+      <div id="ordersList" class="orders-list"><div class="empty-state">Loading orders…</div></div>
+      <p id="ordersMessage" class="admin-message" role="status"></p>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="admin.js"></script>
+</body></html>

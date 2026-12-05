@@ -14,7 +14,7 @@ UPLOAD
 4. Keep index.html, styles.css, and script.js together in the website's web root.
 
 CONTACT
-All project/service links now direct visitors to the Vanta Studio Discord:
+All project/service links now direct visitors to the Nexora Studio Discord:
 https://discord.gg/a6Nscv72Xz
 
 No Supabase setup or API keys are needed for this version.

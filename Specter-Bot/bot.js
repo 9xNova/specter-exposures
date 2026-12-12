@@ -16,7 +16,7 @@ const {
 
 const PREFIX = ".";
 
-// Protected users cannot backfire on themselves
+// Protected Discord user IDs
 const PROTECTED_USERS = [
     "1444264639985619097",
     "1376692042654285864"
@@ -24,7 +24,7 @@ const PROTECTED_USERS = [
 
 // Add IDs here for the 50% backfire chance
 const TARGETED_USERS = [
-    // "123456789012345678",
+    "1376692042654285864"
 ];
 
 const DEFAULT_BACKFIRE_CHANCE = 0.15;
@@ -123,7 +123,7 @@ const COMMAND_RESPONSES = {
 // ==========================================
 
 function shouldBackfire(attackerId, targetId) {
-    // Protected command users are immune to backfires
+    // Protected attackers never backfire
     if (PROTECTED_USERS.includes(attackerId)) {
         return false;
     }
@@ -133,7 +133,7 @@ function shouldBackfire(attackerId, targetId) {
         return true;
     }
 
-    // Targeted command users have a 50% chance
+    // Targeted users have a 50% chance
     if (TARGETED_USERS.includes(attackerId)) {
         return Math.random() < TARGETED_BACKFIRE_CHANCE;
     }
@@ -154,7 +154,18 @@ async function runShowdown(context, attacker, target) {
         });
     }
 
-    const backfired = shouldBackfire(attacker.id, target.id);
+    // Determine the result with protected-user priority
+    let backfired;
+
+    if (PROTECTED_USERS.includes(attacker.id)) {
+        backfired = false;
+    } else if (PROTECTED_USERS.includes(target.id)) {
+        backfired = true;
+    } else if (TARGETED_USERS.includes(attacker.id)) {
+        backfired = Math.random() < TARGETED_BACKFIRE_CHANCE;
+    } else {
+        backfired = Math.random() < DEFAULT_BACKFIRE_CHANCE;
+    }
 
     const embed = new EmbedBuilder()
         .setTitle("SafeGuard Exposures | Showdown")
@@ -209,7 +220,7 @@ async function registerCommands() {
         );
     }
 
-    // Register global commands
+    // Register current global commands
     await rest.put(
         Routes.applicationCommands(process.env.CLIENT_ID),
         { body: commands }

@@ -16,15 +16,14 @@ const {
 
 const PREFIX = ".";
 
-// Protected Discord user IDs
 const PROTECTED_USERS = [
     "1444264639985619097",
     "1376692042654285864"
 ];
 
-// Add IDs here for the 50% backfire chance
 const TARGETED_USERS = [
-    "1376692042654285864"
+    // Add Discord user IDs here
+    // "123456789012345678",
 ];
 
 const DEFAULT_BACKFIRE_CHANCE = 0.15;
@@ -123,23 +122,81 @@ const COMMAND_RESPONSES = {
 // ==========================================
 
 function shouldBackfire(attackerId, targetId) {
-    // Protected targets ALWAYS make the attacker lose
-    if (PROTECTED_USERS.includes(targetId)) {
+    const attackerProtected = PROTECTED_USERS.includes(attackerId);
+    const targetProtected = PROTECTED_USERS.includes(targetId);
+
+    // Protected targets always make the attacker lose
+    if (targetProtected && !attackerProtected) {
         return true;
     }
 
-    // Protected attackers ALWAYS win
-    if (PROTECTED_USERS.includes(attackerId)) {
+    // Protected attackers always win
+    if (attackerProtected) {
         return false;
     }
 
-    // Targeted users: 50%
+    // Targeted users have a 50% chance
     if (TARGETED_USERS.includes(attackerId)) {
-        return Math.random() < 0.50;
+        return Math.random() < TARGETED_BACKFIRE_CHANCE;
     }
 
-    // Everyone else: 15%
-    return Math.random() < 0.15;
+    // Everyone else has a 15% chance
+    return Math.random() < DEFAULT_BACKFIRE_CHANCE;
+}
+
+// ==========================================
+// SHOWDOWN SYSTEM
+// ==========================================
+
+async function runShowdown(context, attacker, target) {
+    if (attacker.id === target.id) {
+        return context.reply({
+            content: "You cannot challenge yourself!",
+            allowedMentions: { parse: [] }
+        });
+    }
+
+    const attackerProtected = PROTECTED_USERS.includes(attacker.id);
+    const targetProtected = PROTECTED_USERS.includes(target.id);
+
+    const backfired = shouldBackfire(attacker.id, target.id);
+
+    console.log("========== SHOWDOWN DEBUG ==========");
+    console.log("Attacker:", attacker.username, attacker.id);
+    console.log("Target:", target.username, target.id);
+    console.log("Attacker protected:", attackerProtected);
+    console.log("Target protected:", targetProtected);
+    console.log("Backfired:", backfired);
+    console.log("====================================");
+
+    const embed = new EmbedBuilder()
+        .setTitle("SafeGuard Exposures | Showdown")
+        .setTimestamp()
+        .setFooter({
+            text: "SafeGuard Exposures • Just a harmless joke"
+        });
+
+    if (backfired) {
+        embed
+            .setColor(0xE74C3C)
+            .setDescription(
+                `The showdown backfired!\n\n` +
+                `${attacker} challenged ${target}, but it turned against ${attacker}!\n\n` +
+                `**${attacker.username} lost the showdown!**`
+            );
+    } else {
+        embed
+            .setColor(0x3498DB)
+            .setDescription(
+                `${attacker} challenged ${target} and won!\n\n` +
+                `**${target.username} lost the showdown!**`
+            );
+    }
+
+    return context.reply({
+        embeds: [embed],
+        allowedMentions: { parse: [] }
+    });
 }
 
 // ==========================================

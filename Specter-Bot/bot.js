@@ -6,8 +6,7 @@ const {
     GatewayIntentBits,
     REST,
     Routes,
-    SlashCommandBuilder,
-    EmbedBuilder
+    SlashCommandBuilder
 } = require("discord.js");
 
 // ==========================================
@@ -15,19 +14,6 @@ const {
 // ==========================================
 
 const PREFIX = ".";
-
-const PROTECTED_USERS = [
-    "1444264639985619097",
-    "1376692042654285864"
-];
-
-const TARGETED_USERS = [
-    // Add Discord user IDs here
-    // "123456789012345678",
-];
-
-const DEFAULT_BACKFIRE_CHANCE = 0.15;
-const TARGETED_BACKFIRE_CHANCE = 0.50;
 
 // ==========================================
 // DISCORD CLIENT
@@ -68,17 +54,7 @@ const commands = [
 
     new SlashCommandBuilder()
         .setName("specter")
-        .setDescription("Get the Specter invite"),
-
-    new SlashCommandBuilder()
-        .setName("kill")
-        .setDescription("Challenge someone to a showdown")
-        .addUserOption(option =>
-            option
-                .setName("target")
-                .setDescription("The person you want to challenge")
-                .setRequired(true)
-        )
+        .setDescription("Get the Specter invite")
 ].map(command => command.toJSON());
 
 // ==========================================
@@ -116,88 +92,6 @@ const COMMAND_RESPONSES = {
         users: []
     }
 };
-
-// ==========================================
-// BACKFIRE SYSTEM
-// ==========================================
-
-function shouldBackfire(attackerId, targetId) {
-    const attackerProtected = PROTECTED_USERS.includes(attackerId);
-    const targetProtected = PROTECTED_USERS.includes(targetId);
-
-    // Protected targets always make the attacker lose
-    if (targetProtected && !attackerProtected) {
-        return true;
-    }
-
-    // Protected attackers always win
-    if (attackerProtected) {
-        return false;
-    }
-
-    // Targeted users have a 50% chance
-    if (TARGETED_USERS.includes(attackerId)) {
-        return Math.random() < TARGETED_BACKFIRE_CHANCE;
-    }
-
-    // Everyone else has a 15% chance
-    return Math.random() < DEFAULT_BACKFIRE_CHANCE;
-}
-
-// ==========================================
-// SHOWDOWN SYSTEM
-// ==========================================
-
-async function runShowdown(context, attacker, target) {
-    if (attacker.id === target.id) {
-        return context.reply({
-            content: "You cannot challenge yourself!",
-            allowedMentions: { parse: [] }
-        });
-    }
-
-    const attackerProtected = PROTECTED_USERS.includes(attacker.id);
-    const targetProtected = PROTECTED_USERS.includes(target.id);
-
-    const backfired = shouldBackfire(attacker.id, target.id);
-
-    console.log("========== SHOWDOWN DEBUG ==========");
-    console.log("Attacker:", attacker.username, attacker.id);
-    console.log("Target:", target.username, target.id);
-    console.log("Attacker protected:", attackerProtected);
-    console.log("Target protected:", targetProtected);
-    console.log("Backfired:", backfired);
-    console.log("====================================");
-
-    const embed = new EmbedBuilder()
-        .setTitle("SafeGuard Exposures | Showdown")
-        .setTimestamp()
-        .setFooter({
-            text: "SafeGuard Exposures • Just a harmless joke"
-        });
-
-    if (backfired) {
-        embed
-            .setColor(0xE74C3C)
-            .setDescription(
-                `The showdown backfired!\n\n` +
-                `${attacker} challenged ${target}, but it turned against ${attacker}!\n\n` +
-                `**${attacker.username} lost the showdown!**`
-            );
-    } else {
-        embed
-            .setColor(0x3498DB)
-            .setDescription(
-                `${attacker} challenged ${target} and won!\n\n` +
-                `**${target.username} lost the showdown!**`
-            );
-    }
-
-    return context.reply({
-        embeds: [embed],
-        allowedMentions: { parse: [] }
-    });
-}
 
 // ==========================================
 // REGISTER SLASH COMMANDS
@@ -250,26 +144,16 @@ client.on("interactionCreate", async interaction => {
     const commandName = interaction.commandName;
 
     try {
-        if (commandName === "kill") {
-            const target = interaction.options.getUser("target");
-
-            return await runShowdown(
-                interaction,
-                interaction.user,
-                target
-            );
-        }
-
         const response = COMMAND_RESPONSES[commandName];
 
-        if (response) {
-            return await interaction.reply({
-                content: response.content,
-                allowedMentions: {
-                    users: response.users
-                }
-            });
-        }
+        if (!response) return;
+
+        await interaction.reply({
+            content: response.content,
+            allowedMentions: {
+                users: response.users
+            }
+        });
     } catch (error) {
         console.error("Slash command error:", error);
 
@@ -304,33 +188,16 @@ client.on("messageCreate", async message => {
     if (!commandName) return;
 
     try {
-        if (commandName === "kill") {
-            const target = message.mentions.users.first();
-
-            if (!target) {
-                return message.reply({
-                    content: "Usage: `.kill @user`",
-                    allowedMentions: { parse: [] }
-                });
-            }
-
-            return await runShowdown(
-                message,
-                message.author,
-                target
-            );
-        }
-
         const response = COMMAND_RESPONSES[commandName];
 
-        if (response) {
-            return message.reply({
-                content: response.content,
-                allowedMentions: {
-                    users: response.users
-                }
-            });
-        }
+        if (!response) return;
+
+        await message.reply({
+            content: response.content,
+            allowedMentions: {
+                users: response.users
+            }
+        });
     } catch (error) {
         console.error("Prefix command error:", error);
 

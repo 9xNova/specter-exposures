@@ -1,4 +1,5 @@
 
+
 require("dotenv").config();
 
 const {
@@ -11,29 +12,27 @@ const {
 } = require("discord.js");
 
 // ==========================================
-// SAFEGUARD EXPOSURES CONFIGURATION
+// CONFIGURATION
 // ==========================================
 
 const PREFIX = ".";
 
-// PROTECTED USERS: 100% BACKFIRE
+// Users who cannot be targeted without a guaranteed backfire
 const PROTECTED_USERS = [
     "1444264639985619097",
     "1376692042654285864"
 ];
 
-// TARGETED USERS: 50% BACKFIRE
+// Add user IDs here for the 50% backfire chance
 const TARGETED_USERS = [
     "1376692042654285864"
 ];
 
-// DEFAULT BACKFIRE CHANCES
 const DEFAULT_BACKFIRE_CHANCE = 0.15;
 const TARGETED_BACKFIRE_CHANCE = 0.50;
-const PROTECTED_BACKFIRE_CHANCE = 1.00;
 
 // ==========================================
-// BOT SETUP
+// DISCORD CLIENT
 // ==========================================
 
 const client = new Client({
@@ -45,7 +44,7 @@ const client = new Client({
 });
 
 // ==========================================
-// SLASH COMMANDS
+// COMMAND DEFINITIONS
 // ==========================================
 
 const commands = [
@@ -59,7 +58,7 @@ const commands = [
 
     new SlashCommandBuilder()
         .setName("creator")
-        .setDescription("Find out who created SafeGuard Exposures"),
+        .setDescription("Find out who created Specter Exposures"),
 
     new SlashCommandBuilder()
         .setName("immortal")
@@ -67,40 +66,133 @@ const commands = [
 
     new SlashCommandBuilder()
         .setName("safeguard")
-        .setDescription("Get the Safeguard Discord invite"),
+        .setDescription("Get the SafeGuard invite"),
 
     new SlashCommandBuilder()
         .setName("specter")
-        .setDescription("Get the Specter Discord invite"),
+        .setDescription("Get the Specter invite"),
 
     new SlashCommandBuilder()
         .setName("kill")
-        .setDescription("Start a showdown")
+        .setDescription("Challenge someone to a showdown")
         .addUserOption(option =>
             option
                 .setName("target")
-                .setDescription("Choose a user")
+                .setDescription("The person you want to challenge")
                 .setRequired(true)
         )
 ].map(command => command.toJSON());
 
 // ==========================================
-// REGISTER COMMANDS
+// COMMAND RESPONSES
+// ==========================================
+
+const COMMAND_RESPONSES = {
+    furry: {
+        content: "<@1376692042654285864> is a furry",
+        users: ["1376692042654285864"]
+    },
+
+    cool: {
+        content: "<@1209634701845725184> is cool",
+        users: ["1209634701845725184"]
+    },
+
+    creator: {
+        content: "<@1444264639985619097> is the creator of Specter Exposures",
+        users: ["1444264639985619097"]
+    },
+
+    immortal: {
+        content: "<@1058260162298781746> is immortal",
+        users: ["1058260162298781746"]
+    },
+
+    safeguard: {
+        content: "https://discord.gg/38aRRWrJ6S",
+        users: []
+    },
+
+    specter: {
+        content: "https://discord.gg/qgsuEMSZ6T",
+        users: []
+    }
+};
+
+// ==========================================
+// BACKFIRE SYSTEM
+// ==========================================
+
+function shouldBackfire(attackerId, targetId) {
+    // Protected targets always cause the command user to lose
+    if (PROTECTED_USERS.includes(targetId)) {
+        return true;
+    }
+
+    // Targeted command users have a 50% chance
+    if (TARGETED_USERS.includes(attackerId)) {
+        return Math.random() < TARGETED_BACKFIRE_CHANCE;
+    }
+
+    // Everyone else has a 15% chance
+    return Math.random() < DEFAULT_BACKFIRE_CHANCE;
+}
+
+// ==========================================
+// SHOWDOWN SYSTEM
+// ==========================================
+
+async function runShowdown(context, attacker, target) {
+    if (attacker.id === target.id) {
+        return context.reply({
+            content: "You cannot challenge yourself!",
+            allowedMentions: { parse: [] }
+        });
+    }
+
+    const backfired = shouldBackfire(attacker.id, target.id);
+
+    const embed = new EmbedBuilder()
+        .setTitle("SafeGuard Exposures | Showdown")
+        .setTimestamp()
+        .setFooter({
+            text: "SafeGuard Exposures • Just a harmless joke"
+        });
+
+    if (backfired) {
+        embed
+            .setColor(0xE74C3C)
+            .setDescription(
+                `The showdown backfired!\n\n` +
+                `${attacker} challenged ${target}, but it turned against ${attacker}!\n\n` +
+                `**${attacker.username} lost the showdown!**`
+            );
+    } else {
+        embed
+            .setColor(0x3498DB)
+            .setDescription(
+                `${attacker} challenged ${target} and won!\n\n` +
+                `**${target.username} lost the showdown!**`
+            );
+    }
+
+    return context.reply({
+        embeds: [embed],
+        allowedMentions: { parse: [] }
+    });
+}
+
+// ==========================================
+// SLASH COMMAND REGISTRATION
 // ==========================================
 
 async function registerCommands() {
     const rest = new REST({ version: "10" })
         .setToken(process.env.DISCORD_TOKEN);
 
-    console.log("Registering commands...");
+    console.log("Registering slash commands...");
 
-    await rest.put(
-        Routes.applicationCommands(process.env.CLIENT_ID),
-        { body: commands }
-    );
-
-    console.log("Clearing old server commands...");
-
+    // Clear old server-specific commands
     const guilds = await client.guilds.fetch();
 
     for (const [guildId] of guilds) {
@@ -113,72 +205,23 @@ async function registerCommands() {
         );
     }
 
-    console.log("Commands successfully registered!");
+    // Register the current global commands
+    await rest.put(
+        Routes.applicationCommands(process.env.CLIENT_ID),
+        { body: commands }
+    );
+
+    console.log("Slash commands registered successfully!");
 }
 
 // ==========================================
-// BACKFIRE SYSTEM
+// BOT READY
 // ==========================================
 
-// IMPORTANT: Chance is based on the COMMAND USER,
-// NOT the person being targeted.
-
-function getBackfireChance(attackerId) {
-    if (PROTECTED_USERS.includes(attackerId)) {
-        return PROTECTED_BACKFIRE_CHANCE;
-    }
-
-    if (TARGETED_USERS.includes(attackerId)) {
-        return TARGETED_BACKFIRE_CHANCE;
-    }
-
-    return DEFAULT_BACKFIRE_CHANCE;
-}
-
-// ==========================================
-// SHOWDOWN EMBED
-// ==========================================
-
-async function runShowdown(message, attacker, target) {
-    if (attacker.id === target.id) {
-        return message.reply("You cannot challenge yourself!");
-    }
-
-    const chance = getBackfireChance(attacker.id);
-    const backfired = Math.random() < chance;
-
-    const embed = new EmbedBuilder()
-        .setTitle("SafeGuard Exposures | Showdown")
-        .setColor(backfired ? 0xE74C3C : 0x3498DB)
-        .setTimestamp()
-        .setFooter({
-            text: "SafeGuard Exposures • Just a harmless joke"
-        });
-
-    if (backfired) {
-        embed.setDescription(
-            `⚠️ **The showdown backfired!**\n\n` +
-            `${attacker} challenged ${target}, but the showdown turned against them!\n\n` +
-            `**${attacker.username} lost the showdown!**`
-        );
-    } else {
-        embed.setDescription(
-            `⚔️ **Showdown successful!**\n\n` +
-            `${attacker} challenged ${target} and won!\n\n` +
-            `**${target.username} lost the showdown!**`
-        );
-    }
-
-    embed.addFields({
-        name: "Showdown Result",
-        value: backfired ? "Backfired!" : "Successful!"
-    });
-
-    await message.reply({
-        embeds: [embed],
-        allowedMentions: { parse: [] }
-    });
-}
+client.once("ready", () => {
+    console.log(`Logged in as ${client.user.tag}`);
+    console.log("SafeGuard Exposures is online!");
+});
 
 // ==========================================
 // SLASH COMMAND HANDLER
@@ -187,86 +230,41 @@ async function runShowdown(message, attacker, target) {
 client.on("interactionCreate", async interaction => {
     if (!interaction.isChatInputCommand()) return;
 
+    const commandName = interaction.commandName;
+
     try {
-        switch (interaction.commandName) {
+        if (commandName === "kill") {
+            const target = interaction.options.getUser("target");
 
-            case "furry":
-                await interaction.reply({
-                    content: "<@1376692042654285864> is a furry",
-                    allowedMentions: {
-                        users: ["1376692042654285864"]
-                    }
-                });
-                break;
+            return await runShowdown(
+                interaction,
+                interaction.user,
+                target
+            );
+        }
 
-            case "cool":
-                await interaction.reply({
-                    content: "<@1209634701845725184> is cool",
-                    allowedMentions: {
-                        users: ["1209634701845725184"]
-                    }
-                });
-                break;
+        const response = COMMAND_RESPONSES[commandName];
 
-            case "creator":
-                await interaction.reply({
-                    content: "<@1444264639985619097> is the creator of SafeGuard Exposures",
-                    allowedMentions: {
-                        users: ["1444264639985619097"]
-                    }
-                });
-                break;
-
-            case "immortal":
-                await interaction.reply({
-                    content: "<@1058260162298781746> is immortal",
-                    allowedMentions: {
-                        users: ["1058260162298781746"]
-                    }
-                });
-                break;
-
-            case "safeguard":
-                await interaction.reply(
-                    "Join Safeguard: https://discord.gg/38aRRWrJ6S"
-                );
-                break;
-
-            case "specter":
-                await interaction.reply(
-                    "Join Specter Exposures: https://discord.gg/qgsuEMSZ6T"
-                );
-                break;
-
-            case "kill": {
-                const target = interaction.options.getUser("target");
-
-                await interaction.reply({
-                    content: "Preparing showdown...",
-                    allowedMentions: { parse: [] }
-                });
-
-                await runShowdown(
-                    interaction,
-                    interaction.user,
-                    target
-                );
-                break;
-            }
+        if (response) {
+            return await interaction.reply({
+                content: response.content,
+                allowedMentions: {
+                    users: response.users
+                }
+            });
         }
     } catch (error) {
         console.error("Slash command error:", error);
 
+        const errorMessage = {
+            content: "Something went wrong while running that command.",
+            allowedMentions: { parse: [] }
+        };
+
         if (interaction.replied || interaction.deferred) {
-            await interaction.followUp({
-                content: "Something went wrong.",
-                ephemeral: true
-            }).catch(() => {});
+            await interaction.followUp(errorMessage).catch(() => {});
         } else {
-            await interaction.reply({
-                content: "Something went wrong.",
-                ephemeral: true
-            }).catch(() => {});
+            await interaction.reply(errorMessage).catch(() => {});
         }
     }
 });
@@ -276,7 +274,7 @@ client.on("interactionCreate", async interaction => {
 // ==========================================
 
 client.on("messageCreate", async message => {
-    if (message.author.bot || !message.guild) return;
+    if (message.author.bot) return;
     if (!message.content.startsWith(PREFIX)) return;
 
     const args = message.content
@@ -284,80 +282,45 @@ client.on("messageCreate", async message => {
         .trim()
         .split(/\s+/);
 
-    const command = args.shift()?.toLowerCase();
+    const commandName = args.shift()?.toLowerCase();
+
+    if (!commandName) return;
 
     try {
-        switch (command) {
+        if (commandName === "kill") {
+            const target = message.mentions.users.first();
 
-            case "furry":
-                await message.reply({
-                    content: "<@1376692042654285864> is a furry",
-                    allowedMentions: {
-                        users: ["1376692042654285864"]
-                    }
+            if (!target) {
+                return message.reply({
+                    content: "Usage: `.kill @user`",
+                    allowedMentions: { parse: [] }
                 });
-                break;
-
-            case "cool":
-                await message.reply({
-                    content: "<@1209634701845725184> is cool",
-                    allowedMentions: {
-                        users: ["1209634701845725184"]
-                    }
-                });
-                break;
-
-            case "creator":
-                await message.reply({
-                    content: "<@1444264639985619097> is the creator of SafeGuard Exposures",
-                    allowedMentions: {
-                        users: ["1444264639985619097"]
-                    }
-                });
-                break;
-
-            case "immortal":
-                await message.reply({
-                    content: "<@1058260162298781746> is immortal",
-                    allowedMentions: {
-                        users: ["1058260162298781746"]
-                    }
-                });
-                break;
-
-            case "safeguard":
-                await message.reply(
-                    "Join Safeguard: https://discord.gg/38aRRWrJ6S"
-                );
-                break;
-
-            case "specter":
-                await message.reply(
-                    "Join Specter Exposures: https://discord.gg/qgsuEMSZ6T"
-                );
-                break;
-
-            case "kill": {
-                const target = message.mentions.users.first();
-
-                if (!target) {
-                    return message.reply("Usage: `.kill @user`");
-                }
-
-                await runShowdown(
-                    message,
-                    message.author,
-                    target
-                );
-                break;
             }
+
+            return await runShowdown(
+                message,
+                message.author,
+                target
+            );
+        }
+
+        const response = COMMAND_RESPONSES[commandName];
+
+        if (response) {
+            return message.reply({
+                content: response.content,
+                allowedMentions: {
+                    users: response.users
+                }
+            });
         }
     } catch (error) {
         console.error("Prefix command error:", error);
 
-        await message.reply(
-            "Something went wrong."
-        ).catch(() => {});
+        await message.reply({
+            content: "Something went wrong while running that command.",
+            allowedMentions: { parse: [] }
+        }).catch(() => {});
     }
 });
 
@@ -365,9 +328,9 @@ client.on("messageCreate", async message => {
 // START BOT
 // ==========================================
 
-async function start() {
+async function startBot() {
     if (!process.env.DISCORD_TOKEN || !process.env.CLIENT_ID) {
-        console.error("Missing DISCORD_TOKEN or CLIENT_ID.");
+        console.error("Missing DISCORD_TOKEN or CLIENT_ID in environment variables.");
         process.exit(1);
     }
 
@@ -375,10 +338,9 @@ async function start() {
         await client.login(process.env.DISCORD_TOKEN);
         await registerCommands();
     } catch (error) {
-        console.error("Failed to start SafeGuard Exposures:", error);
+        console.error("Bot startup error:", error);
         process.exit(1);
     }
 }
 
-start();
-
+startBot();

@@ -1,4 +1,5 @@
 
+
 require("dotenv").config();
 
 const {
@@ -24,14 +25,26 @@ const commands = [
 
     new SlashCommandBuilder()
         .setName("creator")
-        .setDescription("Find out who created Specter Exposures")
+        .setDescription("Find out who created Specter Exposures"),
+
+    new SlashCommandBuilder()
+        .setName("immortal")
+        .setDescription("Find out who is immortal"),
+
+    new SlashCommandBuilder()
+        .setName("safeguard")
+        .setDescription("Get the Safeguard Discord invite"),
+
+    new SlashCommandBuilder()
+        .setName("specter")
+        .setDescription("Get the Specter Exposures Discord invite")
 ].map(command => command.toJSON());
 
 async function registerCommands() {
     const rest = new REST({ version: "10" })
         .setToken(process.env.DISCORD_TOKEN);
 
-    console.log("Replacing global commands...");
+    console.log("Registering global commands...");
 
     await rest.put(
         Routes.applicationCommands(process.env.CLIENT_ID),
@@ -81,6 +94,25 @@ client.on("interactionCreate", async interaction => {
             await interaction.reply({
                 content: "<@1444264639985619097> is the creator of Specter Exposures",
                 allowedMentions: { users: ["1444264639985619097"] }
+            });
+            break;
+
+        case "immortal":
+            await interaction.reply({
+                content: "<@1058260162298781746> is immortal",
+                allowedMentions: { users: ["1058260162298781746"] }
+            });
+            break;
+
+        case "safeguard":
+            await interaction.reply({
+                content: "Join Safeguard: https://discord.gg/38aRRWrJ6S"
+            });
+            break;
+
+        case "specter":
+            await interaction.reply({
+                content: "Join Specter Exposures: https://discord.gg/qgsuEMSZ6T"
             });
             break;
     }

@@ -123,78 +123,23 @@ const COMMAND_RESPONSES = {
 // ==========================================
 
 function shouldBackfire(attackerId, targetId) {
-    // Protected attackers never backfire
-    if (PROTECTED_USERS.includes(attackerId)) {
-        return false;
-    }
-
-    // Targeting a protected user always backfires
+    // Protected targets ALWAYS make the attacker lose
     if (PROTECTED_USERS.includes(targetId)) {
         return true;
     }
 
-    // Targeted users have a 50% chance
+    // Protected attackers ALWAYS win
+    if (PROTECTED_USERS.includes(attackerId)) {
+        return false;
+    }
+
+    // Targeted users: 50%
     if (TARGETED_USERS.includes(attackerId)) {
-        return Math.random() < TARGETED_BACKFIRE_CHANCE;
+        return Math.random() < 0.50;
     }
 
-    // Everyone else has a 15% chance
-    return Math.random() < DEFAULT_BACKFIRE_CHANCE;
-}
-
-// ==========================================
-// SHOWDOWN SYSTEM
-// ==========================================
-
-async function runShowdown(context, attacker, target) {
-    if (attacker.id === target.id) {
-        return context.reply({
-            content: "You cannot challenge yourself!",
-            allowedMentions: { parse: [] }
-        });
-    }
-
-    // Determine the result with protected-user priority
-    let backfired;
-
-    if (PROTECTED_USERS.includes(attacker.id)) {
-        backfired = false;
-    } else if (PROTECTED_USERS.includes(target.id)) {
-        backfired = true;
-    } else if (TARGETED_USERS.includes(attacker.id)) {
-        backfired = Math.random() < TARGETED_BACKFIRE_CHANCE;
-    } else {
-        backfired = Math.random() < DEFAULT_BACKFIRE_CHANCE;
-    }
-
-    const embed = new EmbedBuilder()
-        .setTitle("SafeGuard Exposures | Showdown")
-        .setTimestamp()
-        .setFooter({
-            text: "SafeGuard Exposures • Just a harmless joke"
-        });
-
-    if (backfired) {
-        embed
-            .setColor(0xE74C3C)
-            .setDescription(
-                `The showdown backfired!\n\n` +
-                `${attacker} challenged ${target}, but it turned against ${attacker}!\n\n` +
-                `**${attacker.username} lost the showdown!**`
-            );
-    } else {
-        embed
-            .setColor(0x3498DB)
-            .setDescription(
-                `${attacker} challenged ${target} and won!\n\n` +
-                `**${target.username} lost the showdown!**`
-            );
-    }
-
-    return context.reply({
-        embeds: [embed],
-        allowedMentions: { parse: [] }
-    });
+    // Everyone else: 15%
+    return Math.random() < 0.15;
 }
 
 // ==========================================

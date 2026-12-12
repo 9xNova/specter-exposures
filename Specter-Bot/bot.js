@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const {
@@ -16,23 +17,42 @@ const commands = [
     new SlashCommandBuilder()
         .setName("furry")
         .setDescription("Find out who is a furry"),
+
     new SlashCommandBuilder()
         .setName("cool")
         .setDescription("Find out who is cool"),
+
     new SlashCommandBuilder()
         .setName("creator")
         .setDescription("Find out who created Specter Exposures")
 ].map(command => command.toJSON());
 
 async function registerCommands() {
-    const rest = new REST({ version: "10" }).setToken(process.env.DISCORD_TOKEN);
+    const rest = new REST({ version: "10" })
+        .setToken(process.env.DISCORD_TOKEN);
 
-    console.log("Registering slash commands...");
+    console.log("Replacing global commands...");
+
     await rest.put(
         Routes.applicationCommands(process.env.CLIENT_ID),
         { body: commands }
     );
-    console.log("Successfully registered slash commands!");
+
+    console.log("Clearing old server-specific commands...");
+
+    const guilds = await client.guilds.fetch();
+
+    for (const [guildId] of guilds) {
+        await rest.put(
+            Routes.applicationGuildCommands(
+                process.env.CLIENT_ID,
+                guildId
+            ),
+            { body: [] }
+        );
+    }
+
+    console.log("Commands successfully updated!");
 }
 
 client.once("ready", () => {
@@ -68,13 +88,13 @@ client.on("interactionCreate", async interaction => {
 
 async function start() {
     if (!process.env.DISCORD_TOKEN || !process.env.CLIENT_ID) {
-        console.error("Missing DISCORD_TOKEN or CLIENT_ID in your .env file.");
+        console.error("Missing DISCORD_TOKEN or CLIENT_ID.");
         process.exit(1);
     }
 
     try {
-        await registerCommands();
         await client.login(process.env.DISCORD_TOKEN);
+        await registerCommands();
     } catch (error) {
         console.error("Failed to start the bot:", error);
         process.exit(1);

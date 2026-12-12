@@ -1,5 +1,4 @@
 
-
 require("dotenv").config();
 
 const {
@@ -17,15 +16,15 @@ const {
 
 const PREFIX = ".";
 
-// Users who cannot be targeted without a guaranteed backfire
+// Protected users cannot backfire on themselves
 const PROTECTED_USERS = [
     "1444264639985619097",
     "1376692042654285864"
 ];
 
-// Add user IDs here for the 50% backfire chance
+// Add IDs here for the 50% backfire chance
 const TARGETED_USERS = [
-    "1376692042654285864"
+    // "123456789012345678",
 ];
 
 const DEFAULT_BACKFIRE_CHANCE = 0.15;
@@ -44,7 +43,7 @@ const client = new Client({
 });
 
 // ==========================================
-// COMMAND DEFINITIONS
+// SLASH COMMANDS
 // ==========================================
 
 const commands = [
@@ -124,7 +123,12 @@ const COMMAND_RESPONSES = {
 // ==========================================
 
 function shouldBackfire(attackerId, targetId) {
-    // Protected targets always cause the command user to lose
+    // Protected command users are immune to backfires
+    if (PROTECTED_USERS.includes(attackerId)) {
+        return false;
+    }
+
+    // Targeting a protected user always backfires
     if (PROTECTED_USERS.includes(targetId)) {
         return true;
     }
@@ -183,7 +187,7 @@ async function runShowdown(context, attacker, target) {
 }
 
 // ==========================================
-// SLASH COMMAND REGISTRATION
+// REGISTER SLASH COMMANDS
 // ==========================================
 
 async function registerCommands() {
@@ -205,7 +209,7 @@ async function registerCommands() {
         );
     }
 
-    // Register the current global commands
+    // Register global commands
     await rest.put(
         Routes.applicationCommands(process.env.CLIENT_ID),
         { body: commands }
@@ -330,7 +334,7 @@ client.on("messageCreate", async message => {
 
 async function startBot() {
     if (!process.env.DISCORD_TOKEN || !process.env.CLIENT_ID) {
-        console.error("Missing DISCORD_TOKEN or CLIENT_ID in environment variables.");
+        console.error("Missing DISCORD_TOKEN or CLIENT_ID.");
         process.exit(1);
     }
 

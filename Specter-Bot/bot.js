@@ -196,7 +196,7 @@ const COMMAND_RESPONSES = {
     },
 
     creator: {
-        content: "<@1444264639985619097> is the creator of Specter Exposures",
+        content: "<@1444264639985619097> is the creator of Safeguard Exposures",
         users: ["1444264639985619097"]
     },
 
